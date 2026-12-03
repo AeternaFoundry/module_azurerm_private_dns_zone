@@ -57,10 +57,26 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.private_dns_zones : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.private_dns_zones : (
         v.soa_record == null || (length(v.soa_record.email) != 0)
       )
     ])
     error_message = "[from validate.PrivateDnsZoneSOARecordEmail: invalid when len(value) == 0]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.private_dns_zones : (
+        v.soa_record == null || (can(regex("^[a-zA-Z\\d._-]+$", v.soa_record.email)))
+      )
+    ])
+    error_message = "[from validate.PrivateDnsZoneSOARecordEmail: must match ^[a-zA-Z\\d._-]+$]"
   }
   validation {
     condition = alltrue([
@@ -97,6 +113,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.private_dns_zones : (
+        v.soa_record == null || (v.soa_record.ttl == null || (v.soa_record.ttl >= 0 && v.soa_record.ttl <= 2147483647))
+      )
+    ])
+    error_message = "must be between 0 and 2147483647"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.private_dns_zones : (
         v.soa_record == null || (v.soa_record.tags == null || (length(v.soa_record.tags) <= 50))
       )
     ])
@@ -110,6 +134,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 12 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 9 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
